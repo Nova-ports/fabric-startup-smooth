@@ -2,12 +2,13 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.16.2'
 }
 
-version = '0.2.0'
+version = '0.2.1'
 group = 'io.github.halva212'
 
 dependencies {
     minecraft 'com.mojang:minecraft:26.1.2'
     implementation 'net.fabricmc:fabric-loader:0.19.2'
+    compileOnly 'io.github.llamalad7:mixinextras-fabric:0.5.4'
 }
 
 java {
