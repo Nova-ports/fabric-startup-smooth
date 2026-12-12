@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.16.2'
 }
 
-version = '0.1.0'
+version = '0.2.0'
 group = 'io.github.halva212'
 
 dependencies {
