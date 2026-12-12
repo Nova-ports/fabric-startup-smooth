@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "startup_smooth",
+  "version": "0.1.0",
+  "name": "Startup Smooth",
+  "description": "Defers the Windows window until the render loop and shortens the initial loading transition.",
+  "environment": "client",
+  "mixins": ["startup-smooth.mixins.json"],
+  "contact": {"sources": "https://github.com/Halva212/fabric-startup-smooth"},
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "26.1.2",
+    "java": ">=25"
+  }
+}
