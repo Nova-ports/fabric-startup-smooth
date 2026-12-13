@@ -73,27 +73,37 @@ fn archives(game: &Path, during_startup: bool) -> io::Result<Vec<PathBuf>> {
         groups.insert(0, ("resourcepacks", "zip"));
     }
     for (directory, extension) in groups {
-        let entries = match fs::read_dir(game.join(directory)) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-            Err(error) => return Err(error),
-        };
         let mut group = Vec::new();
-        for entry in entries {
-            let entry = entry?;
-            if entry.file_type()?.is_file()
-                && entry
-                    .path()
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
-            {
-                group.push(entry.path());
-            }
-        }
+        let depth = if extension == "zip" { 2 } else { 0 };
+        collect_archives(&game.join(directory), extension, depth, &mut group)?;
         group.sort_unstable();
         result.extend(group);
     }
     Ok(result)
+}
+
+fn collect_archives(
+    directory: &Path,
+    extension: &str,
+    depth: usize,
+    output: &mut Vec<PathBuf>,
+) -> io::Result<()> {
+    let entries = match fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    for entry in entries {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let path = entry.path();
+        if kind.is_file() && path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case(extension)) {
+            output.push(path);
+        } else if depth > 0 && kind.is_dir() {
+            collect_archives(&path, extension, depth - 1, output)?;
+        }
+    }
+    Ok(())
 }
 
 fn warm_tail(path: &Path, buffer: &mut [u8]) -> io::Result<usize> {

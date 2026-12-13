@@ -1,5 +1,6 @@
 {
   "required": true,
+  "plugin": "io.github.halva212.startupsmooth.StartupMixinPlugin",
   "package": "io.github.halva212.startupsmooth.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": ["ClientMainMixin", "WindowMixin", "MinecraftMixin", "LoadingOverlayMixin", "FilePackResourcesMixin", "ShaderManagerMixin"],

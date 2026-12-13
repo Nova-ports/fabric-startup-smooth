@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "startup_smooth",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "name": "Startup Smooth",
   "description": "Includes Rust background preloading and defers eager shader and DataFixerUpper work.",
   "environment": "client",

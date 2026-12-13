@@ -13,6 +13,6 @@ abstract class LoadingOverlayMixin {
 
     @ModifyConstant(method = "extractRenderState", constant = @Constant(floatValue = 1000.0F))
     private float startupSmooth$shortenTransition(float vanillaDuration) {
-        return fadeIn || Boolean.getBoolean("startupsmooth.disableFastFade") ? vanillaDuration : 150.0F;
+        return fadeIn ? vanillaDuration : 150.0F;
     }
 }
