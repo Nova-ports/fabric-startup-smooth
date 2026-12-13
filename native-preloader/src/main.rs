@@ -3,23 +3,27 @@ use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const TAIL_BYTES: usize = 256 * 1024;
 const MAX_FILES: usize = 512;
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    if args.len() != 1 || args[0] == "--help" || args[0] == "-h" {
-        eprintln!("Usage: startup-smooth-preload <game-directory>");
-        return if args.len() == 1 {
-            ExitCode::SUCCESS
-        } else {
-            ExitCode::FAILURE
-        };
-    }
+    let (game, during_startup) = match args.as_slice() {
+        [help] if help == "--help" || help == "-h" => {
+            println!("Usage: startup-smooth-preload <game-directory>");
+            return ExitCode::SUCCESS;
+        }
+        [game] => (game, false),
+        [mode, game] if mode == "--during-startup" => (game, true),
+        _ => {
+            eprintln!("Usage: startup-smooth-preload <game-directory>");
+            return ExitCode::FAILURE;
+        }
+    };
 
-    match warm(Path::new(&args[0])) {
+    match warm(Path::new(game), during_startup) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("Preload failed: {error}");
@@ -28,7 +32,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn warm(game: &Path) -> io::Result<()> {
+fn warm(game: &Path, during_startup: bool) -> io::Result<()> {
     if !game.is_dir() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
@@ -41,7 +45,11 @@ fn warm(game: &Path) -> io::Result<()> {
     let mut warmed = 0;
     let mut bytes = 0;
 
-    for path in archives(game)?.into_iter().take(MAX_FILES) {
+    let limit = if during_startup { 20 } else { MAX_FILES };
+    for path in archives(game, during_startup)?.into_iter().take(limit) {
+        if during_startup && start.elapsed() >= Duration::from_secs(2) {
+            break;
+        }
         match warm_tail(&path, &mut buffer) {
             Ok(count) => {
                 bytes += count;
@@ -52,16 +60,20 @@ fn warm(game: &Path) -> io::Result<()> {
     }
 
     println!(
-        "Preloaded {warmed} JARs ({bytes} bytes) in {} ms",
+        "Preloaded {warmed} archives ({bytes} bytes) in {} ms",
         start.elapsed().as_millis()
     );
     Ok(())
 }
 
-fn archives(game: &Path) -> io::Result<Vec<PathBuf>> {
+fn archives(game: &Path, during_startup: bool) -> io::Result<Vec<PathBuf>> {
     let mut result = Vec::new();
-    for directory in [game.join(".fabric/processedMods"), game.join("mods")] {
-        let entries = match fs::read_dir(directory) {
+    let mut groups = vec![(".fabric/processedMods", "jar"), ("mods", "jar")];
+    if during_startup {
+        groups.insert(0, ("resourcepacks", "zip"));
+    }
+    for (directory, extension) in groups {
+        let entries = match fs::read_dir(game.join(directory)) {
             Ok(entries) => entries,
             Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
             Err(error) => return Err(error),
@@ -70,7 +82,10 @@ fn archives(game: &Path) -> io::Result<Vec<PathBuf>> {
         for entry in entries {
             let entry = entry?;
             if entry.file_type()?.is_file()
-                && entry.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("jar"))
+                && entry
+                    .path()
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
             {
                 group.push(entry.path());
             }

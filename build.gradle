@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.16.2'
 }
 
-version = '0.2.1'
+version = '0.3.0'
 group = 'io.github.halva212'
 
 dependencies {
@@ -17,4 +17,18 @@ java {
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
+}
+
+def nativePreloader = providers.gradleProperty('nativePreloader')
+tasks.named('processResources') {
+    if (nativePreloader.isPresent()) {
+        def executable = file(nativePreloader.get())
+        if (!executable.isFile()) {
+            throw new GradleException("Missing Rust preloader: ${executable}")
+        }
+        from(executable) {
+            into 'startup-smooth/native/windows-x64'
+            rename { 'startup-smooth-preload.exe' }
+        }
+    }
 }

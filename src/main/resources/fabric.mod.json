@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "startup_smooth",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "name": "Startup Smooth",
-  "description": "Defers world shader compilation, indexes large resource packs and streamlines the loading screen.",
+  "description": "Includes Rust background preloading and defers eager shader and DataFixerUpper work.",
   "environment": "client",
   "mixins": ["startup-smooth.mixins.json"],
-  "contact": {"sources": "https://github.com/Halva212/fabric-startup-smooth"},
+  "entrypoints": {"preLaunch": ["io.github.halva212.startupsmooth.NativePreloader"]},
+  "contact": {"sources": "https://github.com/Nova-ports/fabric-startup-smooth"},
   "depends": {
     "fabricloader": ">=0.19.2",
     "mixinextras": ">=0.5.4",
